@@ -20,7 +20,7 @@ use crate::vad::{CHUNK, VadState};
 use crate::{Models, Word};
 
 /// Frames of silence that end a sentence.
-const LONG: usize = 75;
+const LONG: usize = 40;
 /// Maximum left context frames a subsequent piece may request (4 s).
 const MAX_CTX: usize = (4 * SR / FR) as usize;
 
@@ -286,7 +286,10 @@ impl Transcription<'_> {
             let (mut b, mut quiet, mut eou) = (first, 0, false);
             let mut pre = None; // the frame map and encoder output the head read
             let mut heard = None; // and where its audio stops (s)
-            while b < n && b < cap_end && quiet < LONG {
+            // Subtitles: every sentence is its own line. The Japanese model has no end-of-turn head and drops the
+            // first of two short sentences decoded together, so there a short pause ends the piece already.
+            let long = if self.m.asr.langs[self.lang].code.starts_with("ja") { 10 } else { LONG };
+            while b < n && b < cap_end && quiet < long {
                 quiet = if self.vf_at(b) { 0 } else { quiet + 1 };
                 b += 1;
                 // 0.24 s into a pause: has the speaker finished? (the turn so far, <= 30 s; ended at 0.48 s of silence)
@@ -320,7 +323,7 @@ impl Transcription<'_> {
                     }
                 }
             }
-            let end = eou || quiet >= LONG; // the sentence is over: a dot if the model wrote none
+            let end = eou || quiet >= long; // the sentence is over: a dot if the model wrote none
             if !self.audio_eof {
                 // Before EOF, wait until the piece reaches a boundary (EOU, 3 s silence, or 20 s cap)
                 // plus 1 s of VAD lookahead for `spans`.

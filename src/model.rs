@@ -1445,6 +1445,10 @@ fn file_langs(w: &Tensors, n: usize) -> R<Vec<LangInfo>> {
             }
             l.ends = w.text.get(&crate::compat::cat_idx("lang.", k, ".ends")).cloned().unwrap_or_default();
             l.trim = w.text.get(&crate::compat::cat_idx("lang.", k, ".trim")).cloned().unwrap_or_default();
+            // The Japanese file doesn't name its rules: without them several sentences become one unit with one time.
+            if code.starts_with("ja") && !w.text.contains_key(&crate::compat::cat_idx("lang.", k, ".units")) {
+                (l.units, l.full_stop, l.ends, l.trim) = (Units::Char, '。', "。？！".into(), "，、；：".into());
+            }
             Ok(l)
         })
         .collect()
