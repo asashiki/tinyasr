@@ -1,4 +1,4 @@
-module CTinyASR {
+framework module CTinyASR {
     header "tinyasr.h"
     header "tinylid.h"
     export *
