@@ -1,0 +1,25 @@
+name: Apple frameworks
+
+on:
+  push:
+    branches: [aroha]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --target aarch64-apple-darwin,aarch64-apple-ios,aarch64-apple-ios-sim
+      - run: bash apple/build.sh "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: CTinyASR
+          path: ${{ runner.temp }}/out/CTinyASR.xcframework.zip
+          if-no-files-found: error
